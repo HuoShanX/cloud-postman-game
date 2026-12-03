@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#8bd8f5">
+<title>云朵邮差：星星急送</title>
+<style>
+:root{--ink:#33415c;--pink:#ff8fb1;--yellow:#ffd76a;--blue:#8bd8f5;--cream:#fff9ec}
+*{box-sizing:border-box} html,body{margin:0;min-height:100%;font-family:"Trebuchet MS","Microsoft YaHei",system-ui,sans-serif;color:var(--ink)}
+body{background:linear-gradient(180deg,#b9ecff 0%,#e8f8ff 55%,#fff4dc 100%);display:flex;justify-content:center;align-items:center;padding:14px;overflow-x:hidden}
+.shell{width:min(100%,960px);background:rgba(255,255,255,.78);border:4px solid #fff;border-radius:30px;box-shadow:0 18px 50px #5487a533;overflow:hidden}
+header{padding:18px 22px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.logo{font-size:40px;filter:drop-shadow(0 4px 0 #f7c5d5)}h1{font-size:clamp(20px,4vw,30px);margin:0;color:#405274;letter-spacing:1px}.subtitle{font-size:12px;color:#71809b;margin-top:3px}
+.pill{background:#fff1c7;border:2px solid #fff;border-radius:99px;padding:8px 13px;font-weight:800;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:8px 18px 14px}
+.stat{background:#fff;border:2px solid #e9f6ff;border-radius:16px;text-align:center;padding:8px 4px;box-shadow:0 3px 0 #d9edf7}
+.stat small{display:block;color:#91a0b8;font-size:11px;font-weight:700}.stat strong{font-size:20px;color:#435575}
+.game-wrap{position:relative;margin:0 16px;border:4px solid #fff;border-radius:24px;overflow:hidden;background:#a8e5fa;box-shadow:inset 0 0 0 2px #a3d8ec;touch-action:none}
+canvas{display:block;width:100%;height:auto;aspect-ratio:800/490}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(57,89,126,.18);backdrop-filter:blur(4px)}
+.panel{width:min(100%,420px);text-align:center;background:#fffdf7;border:4px solid #fff;border-radius:26px;padding:22px 20px;box-shadow:0 12px 0 #d6e9f0,0 18px 30px #526d8a33}
+.panel .hero{font-size:54px;line-height:1.2}.panel h2{margin:8px 0;color:#405274;font-size:25px}.panel p{color:#73819a;font-size:14px;line-height:1.7;margin:8px 0 16px}
+button{border:0;border-radius:15px;padding:12px 22px;font:700 15px inherit;font-family:inherit;cursor:pointer;transition:transform .12s,filter .12s}
+button:active{transform:translateY(2px) scale(.98)}.primary{background:linear-gradient(180deg,#ff9fbd,#ff7fa6);color:white;box-shadow:0 5px 0 #e56891}.secondary{background:#eaf7ff;color:#55718c;box-shadow:0 4px 0 #cce5f1}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px 18px;flex-wrap:wrap}
+.hint{font-size:12px;color:#7b8aa1;line-height:1.6}.actions{display:flex;gap:8px}
+.touch-controls{display:none;gap:14px;justify-content:center;padding:0 20px 18px}
+.touch-controls button{width:76px;height:54px;font-size:24px;background:#fff;border:2px solid #e4f2fa;box-shadow:0 4px 0 #d4e7f0;color:#66809b;touch-action:none}
+footer{text-align:center;color:#a1afbf;font-size:11px;padding:0 12px 14px}
+@media(max-width:600px){body{padding:6px}.shell{border-radius:22px}.stats{padding:6px 10px 10px;gap:6px}.stat{padding:6px 2px}.stat strong{font-size:17px}.stat small{font-size:10px}.game-wrap{margin:0 8px;border-radius:18px}.controls{padding:10px 12px 12px}.touch-controls{display:flex}header{padding:12px 14px 6px}.logo{font-size:34px}.pill{font-size:11px;padding:6px 9px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+ <div class="brand"><div class="logo">☁️</div><div><h1>云朵邮差：星星急送</h1><div class="subtitle">穿过云海，把闪闪发光的心意送到远方 ✨</div></div></div>
+ <div class="pill">🌈 今日云海 · 第 <span id="levelTop">1</span> 站</div>
+</header>
+<section class="stats">
+ <div class="stat"><small>⭐ 星星</small><strong id="score">0</strong></div>
+ <div class="stat"><small>💌 邮件</small><strong id="mail">0</strong></div>
+ <div class="stat"><small>💖 爱心</small><strong id="lives">3</strong></div>
+ <div class="stat"><small>⏱️ 时间</small><strong id="time">60</strong></div>
+</section>
+<div class="game-wrap">
+ <canvas id="game" width="800" height="490" aria-label="云朵邮差游戏画面"></canvas>
+ <div class="overlay" id="overlay">
+  <div class="panel" id="panel">
+   <div class="hero">🪽📮</div><h2>准备好出发了吗？</h2>
+   <p>你是云朵邮局的新邮差！<br>收集 ⭐ 星星和 💌 邮件，躲开乌云 ⚡。<br>60 秒内送出越多心意，邮差等级越高！</p>
+   <button class="primary" id="startBtn">开始送信　✈️</button>
+   <p style="font-size:11px;margin:14px 0 0">电脑：← → 或 A / D　·　手机：使用下方方向键</p>
+  </div>
+ </div>
+</div>
+<div class="touch-controls">
+ <button id="leftBtn" aria-label="向左">◀</button>
+ <button id="rightBtn" aria-label="向右">▶</button>
+</div>
+<div class="controls">
+ <div class="hint">小贴士：💌 邮件 +5 分，⭐ 星星 +1 分；碰到 ⚡ 乌云会失去一颗爱心。</div>
+ <div class="actions"><button class="secondary" id="pauseBtn">Ⅱ 暂停</button><button class="secondary" id="soundBtn">🔊 音效开</button></div>
+</div>
+<footer>一款轻松的小小原创游戏 · 祝你今天收获满满的星光</footer>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const W=800,H=490;
+let state='ready',score=0,mail=0,lives=3,time=60,level=1,items=[],particles=[],keys={},player={x:400,y:410,w:64,h:68,speed:6.2,inv:0};
+let spawn=0,last=0,raf=0,sound=true,audioCtx=null;
+const rand=(a,b)=>Math.random()*(b-a)+a;
+function beep(freq=540,dur=.08,type='sine'){if(!sound)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.045,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}catch(e){}}
+function updateHUD(){$('score').textContent=score;$('mail').textContent=mail;$('lives').textContent='💗'.repeat(lives)||'—';$('time').textContent=Math.ceil(time);$('levelTop').textContent=level}
+function cloud(x,y,s=1,alpha=1){ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,22*s,0,Math.PI*2);ctx.arc(x+24*s,y-12*s,29*s,0,Math.PI*2);ctx.arc(x+53*s,y,22*s,0,Math.PI*2);ctx.arc(x+29*s,y+8*s,24*s,0,Math.PI*2);ctx.fill();ctx.restore()}
+function background(t){
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8bd9f5');g.addColorStop(.72,'#c8effb');g.addColorStop(1,'#e7f8ff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // distant pastel cloud banks
+ for(let i=0;i<7;i++){let x=((i*151-t*.012)%(W+180)+W+180)%(W+180)-70;cloud(x,95+(i%3)*55,.72,.42)}
+ ctx.fillStyle='#fff6d9';ctx.beginPath();ctx.moveTo(0,430);for(let x=0;x<=W;x+=40)ctx.lineTo(x,415+Math.sin(x*.018+t*.001)*10);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ for(let i=0;i<28;i++){let x=(i*97+Math.sin(t*.001+i)*18)%W,y=(i*61+t*.035)%H;ctx.fillStyle='rgba(255,255,255,.65)';ctx.beginPath();ctx.arc(x,y,1.8+(i%3),0,7);ctx.fill()}
+}
+function drawPlayer(){
+ let x=player.x,y=player.y;ctx.save();if(player.inv>0&&Math.floor(performance.now()/100)%2===0)ctx.globalAlpha=.45;
+ // little wing
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x-28,y+2,18,9,-.6,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x+28,y+2,18,9,.6,0,7);ctx.fill();
+ // body
+ ctx.fillStyle='#ffb5c9';ctx.beginPath();ctx.ellipse(x,y+4,24,30,0,0,7);ctx.fill();
+ ctx.fillStyle='#fff1d5';ctx.beginPath();ctx.ellipse(x,y+15,15,13,0,0,7);ctx.fill();
+ // cap
+ ctx.fillStyle='#ff789f';ctx.beginPath();ctx.arc(x,y-13,23,Math.PI,0);ctx.lineTo(x+24,y-10);ctx.quadraticCurveTo(x,y-3,x-24,y-10);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y-31,5,0,7);ctx.fill();
+ // face
+ ctx.fillStyle='#45546c';ctx.beginPath();ctx.arc(x-8,y-5,2.7,0,7);ctx.arc(x+8,y-5,2.7,0,7);ctx.fill();
+ ctx.strokeStyle='#d86e91';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y+1,5,.15,Math.PI-.15);ctx.stroke();
+ // bag
+ ctx.fillStyle='#f6c85e';ctx.beginPath();ctx.roundRect(x+17,y+7,17,21,5);ctx.fill();ctx.fillStyle='#fff1b8';ctx.fillRect(x+21,y+12,9,7);
+ ctx.restore();
+}
+function drawItem(it){
+ ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rot||0);
+ if(it.type==='star'){ctx.fillStyle='#ffd45e';ctx.strokeStyle='#f3ae43';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<10;i++){let r=i%2?10:21,a=-Math.PI/2+i*Math.PI/5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff5b5';ctx.beginPath();ctx.arc(-5,-5,4,0,7);ctx.fill()}
+ if(it.type==='mail'){ctx.fillStyle='#fff8e9';ctx.strokeStyle='#ed8ca7';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-19,-14,38,28,5);ctx.fill();ctx.stroke();ctx.strokeStyle='#ed8ca7';ctx.beginPath();ctx.moveTo(-17,-11);ctx.lineTo(0,2);ctx.lineTo(17,-11);ctx.stroke();ctx.fillStyle='#ff8eac';ctx.beginPath();ctx.arc(0,3,5,0,7);ctx.fill()}
+ if(it.type==='storm'){cloud(0,0,.72);ctx.fillStyle='#f7bb4d';ctx.beginPath();ctx.moveTo(3,10);ctx.lineTo(-7,28);ctx.lineTo(2,26);ctx.lineTo(-1,39);ctx.lineTo(13,18);ctx.lineTo(5,19);ctx.fill()}
+ ctx.restore();
+}
+function spawnItem(){let r=Math.random(),type=r<.57?'star':r<.82?'mail':'storm';items.push({x:rand(35,W-35),y:-35,type,vy:rand(2.4,3.8)+level*.42,rot:rand(-.12,.12),spin:rand(-.025,.025),r:type==='storm'?29:22})}
+function burst(x,y,color,n=9){for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-3,3),vy:rand(-4,1),life:rand(20,35),color,size:rand(2,5)})}
+function hit(a,b){return Math.abs(a.x-b.x)<(b.type==='storm'?42:34)&&Math.abs(a.y-b.y)<(b.type==='storm'?42:38)}
+function update(dt){
+ if(state!=='playing')return;
+ time-=dt;if(time<=0){time=0;endGame();return}
+ level=1+Math.floor((60-time)/20);
+ let move=(keys.ArrowLeft||keys.a?-1:0)+(keys.ArrowRight||keys.d?1:0);player.x+=move*player.speed*(dt*60);player.x=Math.max(35,Math.min(W-35,player.x));if(player.inv>0)player.inv-=dt*60;
+ spawn+=dt;if(spawn>Math.max(.38,.78-level*.1)){spawn=0;spawnItem()}
+ for(let i=items.length-1;i>=0;i--){let it=items[i];it.y+=it.vy*(dt*60);it.rot+=it.spin;if(hit(player,it)){if(it.type==='storm'){if(player.inv<=0){lives--;player.inv=85;burst(it.x,it.y,'#a7b8ce',14);beep(180,.18,'sawtooth');if(lives<=0){items.splice(i,1);endGame();return}}}else{if(it.type==='star'){score++;burst(it.x,it.y,'#ffd45e',7);beep(700,.06)}else{score+=5;mail++;burst(it.x,it.y,'#ff91b1',12);beep(880,.1)}}items.splice(i,1);updateHUD();continue}if(it.y>H+50)items.splice(i,1)}
+ for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.life--;if(p.life<=0)particles.splice(i,1)}
+ updateHUD();
+}
+function draw(t){background(t);items.forEach(drawItem);particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/35);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,7);ctx.fill();ctx.globalAlpha=1});drawPlayer();
+ if(state==='playing'){ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='bold 14px sans-serif';ctx.fillText('第 '+level+' 站 · 云海邮路',18,28)}
+}
+function loop(ts){let dt=Math.min(.035,(ts-last)/1000||0);last=ts;update(dt);draw(ts);if(state==='playing'||state==='paused')raf=requestAnimationFrame(loop)}
+function start(){cancelAnimationFrame(raf);score=0;mail=0;lives=3;time=60;level=1;items=[];particles=[];spawn=0;player.x=400;player.inv=0;state='playing';$('overlay').style.display='none';$('pauseBtn').textContent='Ⅱ 暂停';updateHUD();last=performance.now();raf=requestAnimationFrame(loop);beep(620,.08)}
+function showPanel(title,emoji,desc,button,fn){$('panel').innerHTML=`<div class="hero">${emoji}</div><h2>${title}</h2><p>${desc}</p><button class="primary" id="panelBtn">${button}</button>`;$('panelBtn').onclick=fn;$('overlay').style.display='flex'}
+function endGame(){state='over';cancelAnimationFrame(raf);let rank=score>=55?'🌟 云端传奇邮差':score>=30?'💌 暖心金牌邮差':score>=15?'☁️ 实习邮差':'🪽 初来乍到';showPanel('本次送信完成！',score>=30?'🎉':'📮',`你收集了 <b>${score}</b> 颗星星积分，送出了 <b>${mail}</b> 封邮件。<br><br><b>${rank}</b><br>再来一趟，看看能不能创造新纪录！`,'再玩一次 ↻',start);beep(440,.15);setTimeout(()=>beep(660,.18),130)}
+function pause(){if(state==='playing'){state='paused';$('pauseBtn').textContent='▶ 继续';showPanel('稍作休息', '🍵','云朵邮局等你回来。准备好就继续送信吧！','继续游戏',()=>{state='playing';$('overlay').style.display='none';$('pauseBtn').textContent='Ⅱ 暂停';last=performance.now();raf=requestAnimationFrame(loop)})}else if(state==='paused'){state='playing';$('overlay').style.display='none';$('pauseBtn').textContent='Ⅱ 暂停';last=performance.now();raf=requestAnimationFrame(loop)}}
+$('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'🔊 音效开':'🔇 音效关';if(sound)beep()};
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.key===' '&&state==='playing')pause()});
+window.addEventListener('keyup',e=>keys[e.key]=false);
+function bindHold(id,key){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[key]=false))}
+bindHold('leftBtn','ArrowLeft');bindHold('rightBtn','ArrowRight');
+canvas.addEventListener('pointerdown',e=>{if(state!=='playing')return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;player.x=x});
+draw(0);updateHUD();
+})();
+</script>
+</body>
+</html>
